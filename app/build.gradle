@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.eric.inkplayer'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.eric.inkplayer'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        encoding 'UTF-8'
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.3.1'
+    // Media3 的公开接口用到 Guava 的 ImmutableList，这里显式声明，与 Media3 自带版本一致
+    implementation 'com.google.guava:guava:31.1-android'
+}
