@@ -43,4 +43,10 @@ public final class Fmt {
         y.add(Calendar.DAY_OF_YEAR, -1);
         return y.get(Calendar.YEAR) == a.get(Calendar.YEAR) && y.get(Calendar.DAY_OF_YEAR) == a.get(Calendar.DAY_OF_YEAR);
     }
+
+    /** 跨度的简短说明：整数分钟（至少 1 分钟），如 "15 分钟"。 */
+    public static String spanMinutes(long ms) {
+        long m = Math.max(1, Math.round(ms / 60000.0));
+        return m + " 分钟";
+    }
 }

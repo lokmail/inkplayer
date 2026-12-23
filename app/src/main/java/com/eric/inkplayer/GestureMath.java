@@ -4,16 +4,41 @@ package com.eric.inkplayer;
 public final class GestureMath {
     private GestureMath() {}
 
-    /** 整屏宽度约对应 2 分钟；视频更短时按视频时长缩小。 */
-    public static final long FULL_WIDTH_MS = 120_000L;
+    /** 整屏宽度对应视频时长的比例。 */
+    public static final double SPAN_RATIO = 0.15;
+    /** 基础跨度的下限与上限（毫秒）：2 分钟 ~ 15 分钟。 */
+    public static final long SPAN_MIN_MS = 120_000L;
+    public static final long SPAN_MAX_MS = 900_000L;
+    /** 拖动速度三档：慢 / 标准 / 快。 */
+    public static final float[] SPEED = {0.5f, 1f, 2f};
+    public static final String[] SPEED_NAMES = {"慢", "标准", "快"};
+    public static final int SPEED_DEFAULT = 1;
     /** 整个音量范围对应的拖动距离，占屏幕高度的比例。 */
     public static final float VOLUME_SPAN = 0.6f;
 
-    public static long seekTarget(long startMs, float dx, float width, long durMs) {
+    public static int clampSpeedIdx(int idx) {
+        return Math.min(SPEED.length - 1, Math.max(0, idx));
+    }
+
+    /**
+     * 整屏宽度对应的时间跨度（毫秒）：视频时长的 15%，限制在 2~15 分钟，再乘以速度档，
+     * 最后不超过视频总时长（很短的视频整屏就是全片）。
+     */
+    public static long seekSpan(long durMs, int speedIdx) {
+        if (durMs <= 0) {
+            return 0;
+        }
+        long base = Math.round(durMs * SPAN_RATIO);
+        base = Math.min(SPAN_MAX_MS, Math.max(SPAN_MIN_MS, base));
+        long span = Math.round(base * (double) SPEED[clampSpeedIdx(speedIdx)]);
+        return Math.min(durMs, Math.max(1, span));
+    }
+
+    public static long seekTarget(long startMs, float dx, float width, long durMs, int speedIdx) {
         if (durMs <= 0 || width <= 0) {
             return Math.max(0, startMs);
         }
-        long span = Math.min(FULL_WIDTH_MS, durMs);
+        long span = seekSpan(durMs, speedIdx);
         long target = startMs + Math.round(dx / width * span);
         return Math.min(durMs, Math.max(0, target));
     }

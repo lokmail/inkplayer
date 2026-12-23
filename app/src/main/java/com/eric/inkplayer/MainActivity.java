@@ -186,6 +186,8 @@ public class MainActivity extends Activity {
     private boolean dragValid = false;
     private int dragMode = DragTracker.NONE;
     private long dragStartPos, dragDur, dragTarget;
+    private int dragSpeed = GestureMath.SPEED_DEFAULT;
+    private final InkButton[] speedBtns = new InkButton[3];
     private float dragStartVol;
     private int dragLastSteps = -1;
     private String hudText = "";
@@ -1574,6 +1576,24 @@ public class MainActivity extends Activity {
         r3.addView(bReset, weighted(1f));
         col.addView(r3, matchWrap());
 
+        LinearLayout r4 = row();
+        r4.addView(text("拖动速度", 16, true), new LinearLayout.LayoutParams(dp(78), ViewGroup.LayoutParams.WRAP_CONTENT));
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            InkButton b = btn(GestureMath.SPEED_NAMES[i], v -> {
+                dragSpeed = idx;
+                saveDragSpeed();
+                updateSpeedButtons();
+            });
+            speedBtns[i] = b;
+            r4.addView(b, weighted(1f));
+        }
+        col.addView(r4, matchWrap());
+        TextView speedHint = text("左右拖动画面调进度时，整屏宽度约等于视频时长的 15%（2~15 分钟），再乘以速度档：慢 ×0.5、标准 ×1、快 ×2。"
+                + "想精确定位可用 ±10s 按钮或进度条。", 13, false);
+        speedHint.setPadding(0, dp(4), 0, 0);
+        col.addView(speedHint);
+
         TextView hint = text("曲线横轴为原亮度、纵轴为输出亮度，虚线为不处理。“暗部提亮”数值越小，暗部越亮；"
                 + "“高光保护”让亮部保持原样；灰阶抖动用于减轻暗部渐变的色带，0 为关闭。", 13, false);
         hint.setPadding(0, dp(8), 0, 0);
@@ -1845,9 +1865,10 @@ public class MainActivity extends Activity {
             return;
         }
         if (mode == DragTracker.HORIZONTAL) {
-            dragTarget = GestureMath.seekTarget(dragStartPos, tracker.dx(), v.getWidth(), dragDur);
+            dragTarget = GestureMath.seekTarget(dragStartPos, tracker.dx(), v.getWidth(), dragDur, dragSpeed);
             String arrow = dragTarget >= dragStartPos ? "▶▶ " : "◀◀ ";
-            showHud(arrow + Fmt.time(dragTarget) + " / " + Fmt.time(dragDur) + "\n" + Fmt.signed(dragTarget - dragStartPos));
+            showHud(arrow + Fmt.time(dragTarget) + " / " + Fmt.time(dragDur) + "\n" + Fmt.signed(dragTarget - dragStartPos)
+                    + "\n整屏约 " + Fmt.spanMinutes(GestureMath.seekSpan(dragDur, dragSpeed)));
         } else if (mode == DragTracker.VERTICAL) {
             int max = Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
             float frac = GestureMath.volumeFraction(dragStartVol, tracker.dy(), v.getHeight());
@@ -2256,6 +2277,7 @@ public class MainActivity extends Activity {
         slVal[3].setText(Math.round(params.knee * 100) + "%");
         slVal[4].setText(params.dither == 0 ? "关" : params.dither + "%");
 
+        updateSpeedButtons();
         bGray.setText(params.gray ? "黑白模式：开" : "黑白模式：关");
         bGray.setOn(params.gray);
         bBypass.setText(bypass ? "当前：原画" : "对比原画");
@@ -2278,6 +2300,7 @@ public class MainActivity extends Activity {
         params.gray = prefs.getBoolean("gray", true);
         subSize = prefs.getInt("subSize", 1);
         subBox = prefs.getBoolean("subBox", true);
+        dragSpeed = GestureMath.clampSpeedIdx(prefs.getInt("dragSpeed", GestureMath.SPEED_DEFAULT));
     }
 
     private void saveParams() {
@@ -2290,6 +2313,18 @@ public class MainActivity extends Activity {
                 .putInt("dither", params.dither)
                 .putBoolean("gray", params.gray)
                 .apply();
+    }
+
+    private void saveDragSpeed() {
+        prefs.edit().putInt("dragSpeed", dragSpeed).apply();
+    }
+
+    private void updateSpeedButtons() {
+        for (int i = 0; i < speedBtns.length; i++) {
+            if (speedBtns[i] != null) {
+                speedBtns[i].setOn(i == dragSpeed);
+            }
+        }
     }
 
     private void saveSubCfg() {
