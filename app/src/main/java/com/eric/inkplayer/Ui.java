@@ -19,4 +19,14 @@ final class Ui {
         d.setCornerRadius(radiusPx);
         return d;
     }
+
+    /** 虚线边框，用来表示“不可用”。 */
+    static GradientDrawable dashed(int fill, int stroke, int strokePx, int radiusPx, int dash, int gap) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.RECTANGLE);
+        d.setColor(fill);
+        d.setStroke(strokePx, stroke, dash, gap);
+        d.setCornerRadius(radiusPx);
+        return d;
+    }
 }

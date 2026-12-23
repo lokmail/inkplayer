@@ -7,7 +7,7 @@ import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
 import android.widget.TextView;
 
-/** 黑白高对比按钮。按下时反色，“开启”状态为黑底白字。 */
+/** 黑白高对比按钮。按下时反色，“开启”状态为黑底白字，不可用时为虚线框。 */
 final class InkButton extends TextView {
     private boolean on = false;
 
@@ -34,9 +34,27 @@ final class InkButton extends TextView {
         }
     }
 
+    /** 文字靠左、允许换行（用于较长的轨道名称）。 */
+    void setLeftWrap() {
+        setSingleLine(false);
+        setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        setPadding(Ui.dp(getContext(), 12), Ui.dp(getContext(), 8), Ui.dp(getContext(), 12), Ui.dp(getContext(), 8));
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        applyStyle();
+    }
+
     private void applyStyle() {
         int stroke = Ui.dp(getContext(), 2);
         int radius = Ui.dp(getContext(), 6);
+        if (!isEnabled()) {
+            setBackground(Ui.dashed(Color.WHITE, Color.BLACK, stroke, radius, Ui.dp(getContext(), 5), Ui.dp(getContext(), 4)));
+            setTextColor(Color.BLACK);
+            return;
+        }
         int normalBg = on ? Color.BLACK : Color.WHITE;
         int normalFg = on ? Color.WHITE : Color.BLACK;
         StateListDrawable sld = new StateListDrawable();

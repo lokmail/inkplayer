@@ -224,27 +224,12 @@ public final class BrightenRenderer implements GLSurfaceView.Renderer, SurfaceTe
             }
         }
 
-        // 视口：在未被控制面板占用的区域内按视频比例居中（不拉伸）
-        int availW = surfW - insetRight;
-        int availH = surfH - insetBottom;
-        if (availW <= 0 || availH <= 0) {
+        // 视口：与字幕视图共用同一套计算（VideoRect），保证字幕正好落在画面里
+        int[] r = VideoRect.compute(surfW, surfH, insetRight, insetBottom, videoAspect);
+        if (r == null) {
             return;
         }
-        int vw = availW, vh = availH, vx = 0, vy = insetBottom;
-        float aspect = videoAspect;
-        if (aspect > 0f) {
-            float areaAspect = availW / (float) availH;
-            if (aspect > areaAspect) {
-                vw = availW;
-                vh = Math.max(1, Math.round(availW / aspect));
-            } else {
-                vh = availH;
-                vw = Math.max(1, Math.round(availH * aspect));
-            }
-            vx = (availW - vw) / 2;
-            vy = insetBottom + (availH - vh) / 2;
-        }
-        GLES20.glViewport(vx, vy, vw, vh);
+        GLES20.glViewport(r[0], r[1], r[2], r[3]);
 
         GLES20.glUseProgram(program);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
